@@ -120,6 +120,7 @@
 #include "glview/preview/CSGTreeNormalizer.h"
 #include "glview/preview/ThrownTogetherRenderer.h"
 #include "gui/AboutDialog.h"
+#include "gui/AiCommandDock.h"
 #include "gui/GeometryWorker.h"
 #include "gui/ColorList.h"
 #include "gui/Dock.h"
@@ -303,6 +304,7 @@ MainWindow::MainWindow(const QStringList& filenames) : rubberBandManager(this)
   setupFontList();
   setupColorList();
   setupAIDock();
+  setupAiCommandDock();
   setupDocks();
 
   setup3DView();
@@ -560,6 +562,7 @@ void MainWindow::updateUndockMode(bool undockMode)
     colorListDock->setFeatures(colorListDock->features() | QDockWidget::DockWidgetFloatable);
     viewportControlDock->setFeatures(viewportControlDock->features() | QDockWidget::DockWidgetFloatable);
     aiDock->setFeatures(aiDock->features() | QDockWidget::DockWidgetFloatable);
+    aiCommandDock->setFeatures(aiCommandDock->features() | QDockWidget::DockWidgetFloatable);
   } else {
     if (editorDock->isFloating()) {
       editorDock->setFloating(false);
@@ -606,6 +609,11 @@ void MainWindow::updateUndockMode(bool undockMode)
       aiDock->setFloating(false);
     }
     aiDock->setFeatures(aiDock->features() & ~QDockWidget::DockWidgetFloatable);
+
+    if (aiCommandDock->isFloating()) {
+      aiCommandDock->setFloating(false);
+    }
+    aiCommandDock->setFeatures(aiCommandDock->features() & ~QDockWidget::DockWidgetFloatable);
   }
 }
 
@@ -629,6 +637,7 @@ MainWindow::~MainWindow()
     dock->disconnect(this);
     dock->removeEventFilter(this);
   }
+  aiCommandDock->disconnect(this);
 
   delete this->geometryWorker;
 }
@@ -663,6 +672,9 @@ void MainWindow::closeEvent(QCloseEvent *event)
     if (dock->isFloating()) {
       dock->close();
     }
+  }
+  if (aiCommandDock->isFloating()) {
+    aiCommandDock->close();
   }
 
   scadApp->windowManager.remove(this);
@@ -3781,6 +3793,37 @@ void MainWindow::setupAIDock()
   QObject::connect(this->aiDock, &Dock::visibilityChanged, this, &MainWindow::onAIDockVisibilityChanged);
 }
 
+void MainWindow::setupAiCommandDock()
+{
+  this->aiCommandDock = new AiCommandDock(this);
+  addDockWidget(Qt::RightDockWidgetArea, this->aiCommandDock);
+
+  connect(this->aiCommandDock, &AiCommandDock::commandRequested, this, [this](const QString& command) {
+    if (activeEditor) {
+      aiCommandEditor = activeEditor;
+      aiCommandDock->sendCommand(command, activeEditor->toPlainText());
+    }
+  });
+  connect(this->aiCommandDock, &AiCommandDock::codeGenerated, this, [this](const QString& code) {
+    if (!aiCommandEditor || aiCommandEditor != activeEditor) {
+      aiCommandDock->showError(
+        tr("The source editor changed while the AI request was running. Re-run the command."));
+      return;
+    }
+    aiCommandEditor->setPlainText(code);
+    actionReloadRenderPreview();
+  });
+  connect(this->aiCommandDock, &AiCommandDock::codeRestoreRequested, this, [this](const QString& code) {
+    if (!aiCommandEditor || aiCommandEditor != activeEditor) {
+      aiCommandDock->showError(
+        tr("The source editor changed before Undo could be applied. Code was not replaced."));
+      return;
+    }
+    aiCommandEditor->setPlainText(code);
+    actionReloadRenderPreview();
+  });
+}
+
 /**
   Set up resources related to the 3d View
  */
@@ -3879,6 +3922,11 @@ void MainWindow::setupDocks()
     connect(dockAction, &QAction::triggered, this, &MainWindow::onNavigationTriggerContextMenuEntry);
     connect(dockAction, &QAction::hovered, this, &MainWindow::onNavigationHoveredContextMenuEntry);
   }
+
+  QAction *aiCommandToggleAction = aiCommandDock->toggleViewAction();
+  aiCommandToggleAction->setText(_("&AI Command Box"));
+  aiCommandToggleAction->setObjectName("windowActionToggleAICommandBox");
+  menuWindow->addAction(aiCommandToggleAction);
 
   connect(navigationMenu, &QMenu::aboutToHide, this, &MainWindow::onNavigationCloseContextMenu);
   connect(menuWindow, &QMenu::aboutToHide, this, &MainWindow::onNavigationCloseContextMenu);

@@ -1345,6 +1345,7 @@ set(GUI_SOURCES
   src/gui/ViewportControl.cc
   src/gui/Console.cc
   src/gui/Dock.cc
+  src/gui/AiCommandDock.cc
   src/gui/Editor.cc
   src/gui/ErrorLog.cc
   src/gui/EventFilter.h
@@ -1424,6 +1425,7 @@ set(GUI_HEADERS
     src/gui/GeometryWorker.h
     src/gui/Console.h
     src/gui/Dock.h
+    src/gui/AiCommandDock.h
     src/gui/Editor.h
     src/gui/ErrorLog.h
     src/gui/EventFilter.h

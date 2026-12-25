@@ -16,6 +16,7 @@
 #include <QMutex>
 #include <QObject>
 #include <QPoint>
+#include <QPointer>
 #include <QShortcut>
 #include <QSignalMapper>
 #include <QSoundEffect>
@@ -52,6 +53,7 @@ class Preferences;
 class ProgressWidget;
 class ThrownTogetherRenderer;
 class AIDock;
+class AiCommandDock;
 
 #include "RenderStatistic.h"
 #include "core/Tree.h"
@@ -102,6 +104,8 @@ public:
   EditorInterface *activeEditor = nullptr;
   TabManager *tabManager;
   AIDock *aiDock;
+  AiCommandDock *aiCommandDock;
+  QPointer<EditorInterface> aiCommandEditor;
 
   std::shared_ptr<const Geometry> rootGeom;
   std::shared_ptr<Renderer> geomRenderer;
@@ -159,6 +163,7 @@ private:
   void restoreToolBarVisibility();
   void openRemainingFiles(const QStringList& filenames);
   void setupAIDock();
+  void setupAiCommandDock();
 
 protected:
   void closeEvent(QCloseEvent *event) override;
