@@ -67,5 +67,20 @@ jobs:
         with:
           name: Test Result Report (Windows)
           path: |
+            - name: Package OpenSCAD portable folder
+        shell: msys2 {0}
+        if: success()
+        run: |
+          mkdir -p dist
+          cp build/openscad.exe dist/
+          ldd build/openscad.exe | grep '/ucrt64/bin/' | awk '{print $3}' | xargs -I '{}' cp -v '{}' dist/
+          windeployqt --no-translations dist/openscad.exe || true
+
+      - name: Upload OpenSCAD Windows Artifact
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: openscad-windows-portable
+          path: dist/
             build/Testing/Temporary/*_report.html
             build/Testing/Temporary/LastTest.log
